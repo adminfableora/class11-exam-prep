@@ -1,9 +1,9 @@
 window.SUBJECTS = [
- {id:'maths',name:'Maths',icon:'📐',color:'#6366f1',exam:'2026-12-15',chapters:[]},
- {id:'chem',name:'Chemistry',icon:'🧪',color:'#10b981',exam:'2026-12-16',chapters:[]},
- {id:'eng',name:'English',icon:'📖',color:'#f59e0b',exam:'2026-12-17',chapters:[]},
- {id:'phy',name:'Physics',icon:'⚛️',color:'#3b82f6',exam:'2026-12-18',chapters:[]},
- {id:'cs',name:'Computer Science',icon:'💻',color:'#ec4899',exam:'2026-12-19',chapters:[]}
+ {id:'maths',name:'Maths',icon:'📐',color:'#5b5bd6',exam:'2026-12-15',chapters:[]},
+ {id:'chem',name:'Chemistry',icon:'🧪',color:'#2f9e6b',exam:'2026-12-16',chapters:[]},
+ {id:'eng',name:'English',icon:'📖',color:'#d08a2e',exam:'2026-12-17',chapters:[]},
+ {id:'phy',name:'Physics',icon:'⚛️',color:'#2f7bd6',exam:'2026-12-18',chapters:[]},
+ {id:'cs',name:'Computer Science',icon:'💻',color:'#c0547f',exam:'2026-12-19',chapters:[]}
 ];
 window.ADD = function(subjectId, chapters){
   var s = window.SUBJECTS.find(function(x){return x.id===subjectId});

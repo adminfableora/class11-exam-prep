@@ -26,6 +26,7 @@ var P = {
  back:'<path d="M15 5l-7 7 7 7"/>',
  chev:'<path d="M9 5l7 7-7 7"/>',
  check:'<path d="M5 12.5l4.5 4.5L19 7"/>',
+ x:'<path d="M6 6l12 12M18 6L6 18"/>',
  alert:'<path d="M12 4l10 17H2z"/><path d="M12 10v5M12 18v.01"/>',
  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
  moon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
@@ -34,6 +35,12 @@ var P = {
 };
 function ic(n){return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+P[n]+'</svg>'}
 
+function fm(t){ // escape, then pretty-print simple maths/text marks
+  var x=esc(t);
+  x=x.replace(/sqrt\(/g,'√(').replace(/\^\(([^)]+)\)/g,'<sup>$1</sup>').replace(/\^(-?[A-Za-z0-9]+)/g,'<sup>$1</sup>').replace(/_\{([^}]+)\}/g,'<sub>$1</sub>').replace(/([A-Za-zΔΩα-ωμ])_([A-Za-z0-9]{1,3})(?![A-Za-z0-9])/g,'$1<sub>$2</sub>');
+  return x;
+}
+function note(t){var e=fm(t);var m=e.match(/^([^:–—]{2,38}?)(\s*[:–—]\s)(.+)$/);return m?'<b>'+m[1]+'</b>'+m[2]+m[3]:e}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function subj(id){return S.find(function(s){return s.id===id})}
 function chap(s,id){return s.chapters.find(function(c){return c.id===id})}
@@ -57,14 +64,14 @@ window.addEventListener('popstate',function(e){
 function back(){history.back()}
 
 function nav(){return '<nav class="nav" aria-label="Main">'+[['home','home','Home'],['mistakes','target','Mistakes'],['dates','cal','Date sheet']].map(function(x){return '<button class="'+(tab===x[0]?'on':'')+'" aria-label="'+x[2]+'"'+(tab===x[0]?' aria-current="page"':'')+' onclick="App.tab(\''+x[0]+'\')">'+ic(x[1])+x[2]+'</button>'}).join('')+'</nav>'}
-function top(title,withBack){return '<div class="top">'+(withBack?'<button class="ibtn" aria-label="Back" onclick="App.back()">'+ic('back')+'</button>':'')+'<div class="ttl">'+esc(title)+'</div></div>'}
+function top(title,withBack,sub,right){return '<div class="top'+(withBack?'':' home')+'">'+(withBack?'<button class="ibtn" aria-label="Back" onclick="App.back()">'+ic('back')+'</button>':'')+'<div class="ttl">'+esc(title)+(sub?'<span class="sub">'+esc(sub)+'</span>':'')+'</div>'+(right||'')+'</div>'}
 
 // ---------- home ----------
 function subjDone(s){return s.chapters.filter(function(c){return prog[c.id]&&prog[c.id].done}).length}
 function home(){
-  var h='<div class="hdr"><div><h1>Class 11 Prep</h1><div class="sub">What are we revising today?</div></div><button class="ibtn" aria-label="Switch theme" onclick="App.theme()">'+ic(theme==='dark'?'sun':'moon')+'</button></div>';
+  var h=top('Class 11 Prep',false,'What are we revising today?','<button class="ibtn" aria-label="Switch theme" onclick="App.theme()">'+ic(theme==='dark'?'sun':'moon')+'</button>');
   var next=S.map(function(s){return {s:s,d:daysTo(s.exam)}}).filter(function(x){return x.d>=0}).sort(function(a,b){return a.d-b.d})[0];
-  if(next) h+='<div class="hero"><div class="k">NEXT EXAM</div><div class="n">'+next.s.name+'</div><div class="d">'+(next.d===0?'Today. All the best.':next.d+(next.d>1?' days':' day')+' left · '+fmtDate(next.s.exam))+'</div></div>';
+  if(next) h+='<div class="next"><div><div class="k">NEXT EXAM</div><div class="n">'+next.s.name+'</div><div style="opacity:.9;font-size:14px">'+fmtDate(next.s.exam)+'</div></div><div class="d">'+(next.d===0?'<b>Today</b>':'<b>'+next.d+'</b><span>'+(next.d>1?'days':'day')+' left</span>')+'</div></div>';
   h+='<div class="grid">'+S.map(function(s){
     var tot=s.chapters.length,done=subjDone(s);
     return '<button class="subj" style="--c:'+s.color+'" onclick="App.subj(\''+s.id+'\')"><span class="ic">'+ic(s.id)+'</span><span><b>'+s.name+'</b><small>'+done+' of '+tot+' revised</small><div class="pbar"><i style="width:'+(tot?done/tot*100:0)+'%"></i></div></span></button>'}).join('')+'</div>';
@@ -90,17 +97,17 @@ function chapterView(sid,cid){
   var tabs=[['notes','Notes'],['formulas','Formulas'],['quiz','MCQ quiz'],['case','Case study'],['qa','Q &amp; A']];
   h+='<div class="tabs" role="tablist">'+tabs.map(function(t){return '<button role="tab" aria-selected="'+(ctab===t[0])+'" class="'+(ctab===t[0]?'on':'')+'" onclick="App.ct(\''+t[0]+'\')">'+t[1]+'</button>'}).join('')+'</div>';
   if(ctab==='notes'){
-    h+='<div class="card"><ul class="n">'+c.notes.map(function(n){return '<li>'+esc(n)+'</li>'}).join('')+'</ul></div>';
+    h+='<div class="card"><ul class="n">'+c.notes.map(function(n){return '<li>'+note(n)+'</li>'}).join('')+'</ul></div>';
     if(c.mistakes&&c.mistakes.length) h+='<h3>Common mistakes</h3>'+c.mistakes.map(function(m){return '<div class="warn">'+ic('alert')+'<span>'+esc(m)+'</span></div>'}).join('');
     h+='<button class="btn sec" onclick="App.markDone(\''+cid+'\')">'+(prog[cid]&&prog[cid].done?ic('check')+'Revised. Tap to undo':'Mark as revised')+'</button>';
   } else if(ctab==='formulas'){
-    h+=c.formulas.length?c.formulas.map(function(f){return '<div class="fm"><div class="fn">'+esc(f.n)+'</div><div class="ff">'+esc(f.f)+'</div></div>'}).join(''):'<div class="card mut">No formulas in this chapter. The notes cover everything.</div>';
+    h+=c.formulas.length?c.formulas.map(function(f){return '<div class="fm"><div class="fn">'+esc(f.n)+'</div><div class="ff">'+fm(f.f)+'</div></div>'}).join(''):'<div class="card mut">No formulas in this chapter. The notes cover everything.</div>';
   } else if(ctab==='quiz'){
     h+='<div class="card"><b>'+c.mcqs.length+' questions</b><div class="mut" style="font-size:14px">Tap an answer. You see the right one straight away, with a short explanation.</div></div><button class="btn" onclick="App.quiz(\''+sid+'\',\''+cid+'\',\'all\')">'+ic('play')+'Start full quiz</button><button class="btn sec" onclick="App.quiz(\''+sid+'\',\''+cid+'\',\'10\')">Quick 10</button>';
   } else if(ctab==='case'){
-    h+=c.cases.map(function(k,i){return '<div class="card"><b>Case study '+(i+1)+'</b><div class="case">'+esc(k.t)+'</div><button class="btn" onclick="App.caseq(\''+sid+'\',\''+cid+'\','+i+')">Answer '+k.qs.length+' questions</button></div>'}).join('');
+    h+=c.cases.map(function(k,i){return '<div class="card"><b>Case study '+(i+1)+'</b><div class="case">'+fm(k.t)+'</div><button class="btn" onclick="App.caseq(\''+sid+'\',\''+cid+'\','+i+')">Answer '+k.qs.length+' questions</button></div>'}).join('');
   } else {
-    h+=c.short.map(function(q){return '<details class="sh"><summary>'+esc(q.q)+'</summary><div class="ans">'+esc(q.a)+'</div></details>'}).join('');
+    h+=c.short.map(function(q){return '<details class="sh"><summary>'+fm(q.q)+'</summary><div class="ans">'+fm(q.a)+'</div></details>'}).join('');
   }
   return h;
 }
@@ -115,19 +122,19 @@ function renderQuiz(){
   var it=Q.items[Q.i];
   var h=top(Q.title,true);
   h+='<div class="qmeta"><span>Question '+(Q.i+1)+' of '+Q.items.length+'</span><span>Score '+Q.score+'</span></div><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="'+Q.items.length+'" aria-valuenow="'+Q.i+'"><i style="width:'+(Q.i/Q.items.length*100)+'%"></i></div>';
-  if(it.ctx) h+='<details class="sh" open><summary>Passage</summary><div class="ans">'+esc(it.ctx)+'</div></details>';
-  h+='<div class="q">'+esc(it.q)+'</div>';
-  h+=it.o.map(function(o,j){return '<button class="opt" id="o'+j+'" onclick="App.pick('+j+')"><span class="l">'+'ABCD'[j]+'</span><span>'+esc(o)+'</span></button>'}).join('');
-  h+='<div id="fb" aria-live="polite"></div>';
+  if(it.ctx) h+='<details class="sh" open><summary>Passage</summary><div class="ans">'+fm(it.ctx)+'</div></details>';
+  h+='<div class="q">'+fm(it.q)+'</div>';
+  h+=it.o.map(function(o,j){return '<button class="opt" id="o'+j+'" onclick="App.pick('+j+')"><span class="l">'+'ABCD'[j]+'</span><span class="t">'+fm(o)+'</span><svg class="i m" viewBox="0 0 24 24" aria-hidden="true"></svg></button>'}).join('');
+  h+='<div id="fb" class="fbk" aria-live="polite"></div>';
   $app.innerHTML=h;window.scrollTo(0,0);Q.answered=false;
 }
 function pick(j){
   if(Q.answered)return;Q.answered=true;var it=Q.items[Q.i];var ok=j===it.a;
   if(ok)Q.score++;
-  for(var k=0;k<4;k++){var b=document.getElementById('o'+k);if(k===it.a)b.classList.add('ok');else if(k===j)b.classList.add('bad');b.disabled=true}
+  for(var k=0;k<4;k++){var b=document.getElementById('o'+k);if(k===it.a){b.classList.add('ok');b.querySelector('svg').innerHTML=P.check}else if(k===j){b.classList.add('bad');b.querySelector('svg').innerHTML=P.x}b.disabled=true}
   if(it.ref){wrong=wrong.filter(function(w){return w.k!==it.ref.k});if(!ok)wrong.push(it.ref);store.set('wrong',wrong)}
   var last=Q.i===Q.items.length-1;
-  document.getElementById('fb').innerHTML='<div class="exp"><b class="'+(ok?'ok':'bad')+'">'+(ok?'Correct':'Not quite. The answer is '+'ABCD'[it.a])+'</b><br>'+esc(it.e)+'</div><button class="btn" id="nx" onclick="App.next()">'+(last?'See result':'Next question')+'</button>';
+  document.getElementById('fb').innerHTML='<div class="exp"><b class="'+(ok?'ok':'bad')+'">'+(ok?'Correct':'Not quite. The answer is '+'ABCD'[it.a])+'</b><br>'+fm(it.e)+'</div><button class="btn" id="nx" onclick="App.next()">'+(last?'See result':'Next question')+'</button>';
   document.getElementById('nx').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function next(){Q.i++;if(Q.i>=Q.items.length)return result();renderQuiz()}
@@ -168,7 +175,7 @@ function paper(sid){
 
 // ---------- mistakes ----------
 function mistakesView(){
-  var h='<div class="hdr"><h1>Mistakes</h1></div>';
+  var h=top('Mistakes',false);
   if(!wrong.length) return h+'<div class="card center"><p><b>Nothing here yet.</b></p><p class="mut">Questions you get wrong in any quiz are saved here so you can redo them.</p></div>';
   return h+'<div class="card"><b>'+wrong.length+' question'+(wrong.length>1?'s':'')+' to redo</b><div class="mut" style="font-size:14px">Answer one correctly and it leaves this list.</div></div><button class="btn" onclick="App.redo()">'+ic('play')+'Practise my mistakes</button>';
 }
@@ -182,7 +189,7 @@ function redo(){
 
 // ---------- date sheet ----------
 function datesView(){
-  var h='<div class="hdr"><h1>Date sheet</h1></div><div class="card"><b>Periodic Assessment-II · Class XI-A</b><div class="mut" style="font-size:14px">Brownwood Public School · 8:40 to 10:45 AM · School uniform compulsory</div></div><div class="card">';
+  var h=top('Date sheet',false)+'<div class="card"><b>Periodic Assessment-II · Class XI-A</b><div class="mut" style="font-size:14px">Brownwood Public School · 8:40 to 10:45 AM · School uniform compulsory</div></div><div class="card">';
   h+=S.slice().sort(function(a,b){return a.exam<b.exam?-1:1}).map(function(s){var d=daysTo(s.exam);return '<div class="dt" style="--c:'+s.color+'"><span class="nm"><span class="ic">'+ic(s.id)+'</span><span><b>'+s.name+'</b><small>'+fmtDate(s.exam)+'</small></span></span><span class="pill'+(d<0?' g':'')+'">'+(d<0?'Done':d===0?'Today':d+' day'+(d>1?'s':''))+'</span></div>'}).join('');
   h+='</div><p class="mut" style="font-size:13px">Regular classes start on Tuesday, 22 Dec 2026. Check the school notice for any change.</p>';
   return h;
