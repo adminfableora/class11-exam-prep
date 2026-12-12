@@ -1,12 +1,12 @@
 (function(){
 'use strict';
-var S = window.SUBJECTS, CFG = window.CONFIG || {};
+var S = window.SUBJECTS;
 var $app = document.getElementById('app');
 var store = {
   get:function(k,d){try{var v=localStorage.getItem('c11_'+k);return v?JSON.parse(v):d}catch(e){return d}},
   set:function(k,v){try{localStorage.setItem('c11_'+k,JSON.stringify(v))}catch(e){}}
 };
-var user = store.get('name','');
+var user = 'student';
 var prog = store.get('prog',{});
 var wrong = store.get('wrong',[]);
 var tab = 'home', ctab = 'notes';
@@ -59,22 +59,10 @@ function back(){history.back()}
 function nav(){return '<nav class="nav" aria-label="Main">'+[['home','home','Home'],['mistakes','target','Mistakes'],['dates','cal','Date sheet']].map(function(x){return '<button class="'+(tab===x[0]?'on':'')+'" aria-label="'+x[2]+'"'+(tab===x[0]?' aria-current="page"':'')+' onclick="App.tab(\''+x[0]+'\')">'+ic(x[1])+x[2]+'</button>'}).join('')+'</nav>'}
 function top(title,withBack){return '<div class="top">'+(withBack?'<button class="ibtn" aria-label="Back" onclick="App.back()">'+ic('back')+'</button>':'')+'<div class="ttl">'+esc(title)+'</div></div>'}
 
-// ---------- name gate ----------
-function logName(n){
-  if(!CFG.logUrl||!CFG.logKey) return;
-  try{fetch(CFG.logUrl+'/rest/v1/'+(CFG.table||'study_users'),{method:'POST',headers:{'apikey':CFG.logKey,'Authorization':'Bearer '+CFG.logKey,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify({name:n,ua:navigator.userAgent.slice(0,120)})}).catch(function(){})}catch(e){}
-}
-function gate(){
-  $app.innerHTML='<div class="welcome"><div class="logo">11</div><h1>Class 11 Exam Prep</h1><p class="mut" style="margin:8px 0 18px">Maths, Physics, Chemistry, English and Computer Science.<br>Notes, formulas, MCQs and case studies.</p><label for="nm" class="mut" style="display:block;text-align:left;font-size:14px;font-weight:600">Your name</label><input type="text" id="nm" placeholder="e.g. Aman Khan" maxlength="40" autocomplete="name"><button class="btn" onclick="App.start()">Start studying</button><p class="mut" style="font-size:13px">We only ask for your name.</p></div>';
-}
-function start(){var v=(document.getElementById('nm').value||'').trim();if(v.length<2){document.getElementById('nm').focus();return}
-  user=v;store.set('name',v);logName(v);history.replaceState({v:view,t:tab},'');render()}
-
 // ---------- home ----------
 function subjDone(s){return s.chapters.filter(function(c){return prog[c.id]&&prog[c.id].done}).length}
 function home(){
-  var first=user.split(' ')[0];
-  var h='<div class="hdr"><div><h1>Hi, '+esc(first)+'</h1><div class="sub">What are we revising today?</div></div><button class="ibtn" aria-label="Switch theme" onclick="App.theme()">'+ic(theme==='dark'?'sun':'moon')+'</button></div>';
+  var h='<div class="hdr"><div><h1>Class 11 Prep</h1><div class="sub">What are we revising today?</div></div><button class="ibtn" aria-label="Switch theme" onclick="App.theme()">'+ic(theme==='dark'?'sun':'moon')+'</button></div>';
   var next=S.map(function(s){return {s:s,d:daysTo(s.exam)}}).filter(function(x){return x.d>=0}).sort(function(a,b){return a.d-b.d})[0];
   if(next) h+='<div class="hero"><div class="k">NEXT EXAM</div><div class="n">'+next.s.name+'</div><div class="d">'+(next.d===0?'Today. All the best.':next.d+(next.d>1?' days':' day')+' left · '+fmtDate(next.s.exam))+'</div></div>';
   h+='<div class="grid">'+S.map(function(s){
@@ -202,15 +190,14 @@ function datesView(){
 
 // ---------- router ----------
 function render(){
-  if(!user){gate();return}
-  var h='';
+    var h='';
   if(view.name==='home'){h=(tab==='home'?home():tab==='mistakes'?mistakesView():datesView())+nav()}
   else if(view.name==='subj'){h=subjectView(view.s)}
   else if(view.name==='chap'){h=chapterView(view.s,view.c)}
   $app.innerHTML=h;window.scrollTo(0,0);
 }
 window.App={
-  start:start,back:back,theme:toggleTheme,
+  back:back,theme:toggleTheme,
   tab:function(t){if(view.name==='home'&&tab===t)return;go({name:'home'},t)},
   subj:function(id){go({name:'subj',s:id})},
   chap:function(s,c){ctab='notes';go({name:'chap',s:s,c:c})},
